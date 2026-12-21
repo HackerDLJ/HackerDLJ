@@ -67,7 +67,7 @@ def reveal(b, T, d=.35):
     C = cycle(T)
     k = [0, b / C, (b + d) / C, (C - .7) / C, (C - .3) / C, 1]
     return (f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{";".join(f"{x:.4f}" for x in k)}" '
-            f'dur="{C}s" repeatCount="indefinite"/>'
+            f'dur="{C}s" repeatCount="indefinite"/>')
 
 
 def svg(w, h, body, label):
@@ -259,7 +259,14 @@ def hero():
     o.append(f'<g>')
     for i, ch in enumerate(NAME):
         rows = FONT.get(ch, FONT[" "]).split()
-        b = .4 + i * .09
+        b = .7 + i * .09
+        # scramble: random pixels flash in this slot just before the letter lands
+        C = cycle(T)
+        ks = [0, max(b - .5, 0) / C, max(b - .45, .01) / C, (b + .05) / C, (b + .1) / C, 1]
+        noise = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{G3}"/>'
+                        for r in range(7) for c in range(5) if h01("n", i, r, c, NOW.hour) > .55)
+        o.append(f'<g opacity="0">{noise}<animate attributeName="opacity" values="0;0;1;1;0;0" '
+                 f'keyTimes="{";".join(f"{v:.4f}" for v in ks)}" dur="{C}s" repeatCount="indefinite"/></g>')
         o.append(f'<g>{reveal(b, T, .2)}')
         for r, bits in enumerate(rows):
             for c, bit in enumerate(bits + "0"):
