@@ -54,11 +54,20 @@ def sha(s):
     return hashlib.sha1(s.encode()).hexdigest()[:7]
 
 
+HOLD = 6  # seconds a finished card stays on screen before it replays
+
+
+def cycle(T):
+    return T + HOLD
+
+
 def reveal(b, T, d=.35):
-    """Opacity 0→1 at time b, inside a T-second timeline that starts at 0.
+    """Opacity 0→1 at time b; the card holds, fades out and replays forever.
     Static renderers ignore SMIL and see the finished frame."""
-    b0, b1 = min(b / T, .999), min((b + d) / T, 1)
-    return f'<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;{b0:.3f};{b1:.3f};1" dur="{T}s" fill="freeze"/>'
+    C = cycle(T)
+    k = [0, b / C, (b + d) / C, (C - .7) / C, (C - .3) / C, 1]
+    return (f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{";".join(f"{x:.4f}" for x in k)}" '
+            f'dur="{C}s" repeatCount="indefinite"/>'
 
 
 def svg(w, h, body, label):
@@ -234,9 +243,12 @@ def hero():
                 o.append(f'<rect x="{x}" y="{y}" width="{cs - 1}" height="{cs - 1}" fill="{EMPTY}"/>')
                 continue
             b = c * .045 + (n - r) * .012 + h01(r, c) * .15
-            k0, k1 = b / T, min((b + .45) / T, 1)
+            C = cycle(T)
+            up = f"0 {-ay - r * cs - 20}"
+            k = [0, b / C, (b + .45) / C, (C - .9 + c * .015) / C, (C - .4 + c * .015) / C, 1]
             o.append(f'<rect x="{x}" y="{y}" width="{cs - 1}" height="{cs - 1}" fill="{LV[lv]}">'
-                     f'<animateTransform attributeName="transform" type="translate" values="0 {-ay - r * cs - 20};0 {-ay - r * cs - 20};0 0;0 0" keyTimes="0;{k0:.3f};{k1:.3f};1" dur="{T}s" fill="freeze"/></rect>')
+                     f'<animateTransform attributeName="transform" type="translate" values="{up};{up};0 0;0 0;0 {n * cs + 40};0 {n * cs + 40}" '
+                     f'keyTimes="{";".join(f"{v:.4f}" for v in k)}" dur="{C}s" repeatCount="indefinite"/></rect>')
     o.append(f'<rect x="{ax}" y="{ay}" width="{n * cs}" height="14" fill="{G4}" opacity=".18"><animate attributeName="y" values="{ay - 20};{ay + n * cs}" dur="3.2s" begin="{T}s" repeatCount="indefinite"/></rect></g>')
     # right column
     x0 = 300
@@ -299,12 +311,12 @@ def about():
             d = f"M{x0},{y0} C{x0},{(y0 + y1) / 2} {x1},{(y0 + y1) / 2} {x1},{y1}"
             L = abs(y1 - y0) + 30
             o.append(f'<path d="{d}" fill="none" stroke="{AMBER}" stroke-width="3" stroke-dasharray="{L}" stroke-dashoffset="0">'
-                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0" keyTimes="0;.15;.55;1" dur="{T}s" fill="freeze"/></path>')
+                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L}" keyTimes="0;{.15 * T / cycle(T):.3f};{.55 * T / cycle(T):.3f};{(cycle(T) - .4) / cycle(T):.3f};1" dur="{cycle(T)}s" repeatCount="indefinite"/></path>')
         else:
             x0, y0, x1, y1, col = e
             L = y1 - y0
             o.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y1}" stroke="{col}" stroke-width="3" stroke-dasharray="{L}" stroke-dashoffset="0">'
-                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0" keyTimes="0;.05;.7;1" dur="{T}s" fill="freeze"/></line>')
+                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L}" keyTimes="0;{.05 * T / cycle(T):.3f};{.7 * T / cycle(T):.3f};{(cycle(T) - .4) / cycle(T):.3f};1" dur="{cycle(T)}s" repeatCount="indefinite"/></line>')
     for i, (ln, refs, msg, note) in enumerate(rows):
         msg = msg.format(total=TOTAL)
         y, x, b = ys[i], lane(ln), .5 + i * .35
@@ -402,8 +414,8 @@ def contributions():
     o.append(f'<defs><linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="{G4}" stop-opacity="0"/>'
              f'<stop offset=".8" stop-color="{G4}" stop-opacity=".35"/><stop offset="1" stop-color="#d2ffd9" stop-opacity=".9"/></linearGradient></defs>'
              f'<rect y="{y0 - 4}" width="46" height="{7 * cs + 5}" fill="url(#beam)" x="{x0 - 46}" opacity="0">'
-             f'<animate attributeName="x" values="{x0 - 46};{x0 + gw}" dur="5s" begin="{T}s" repeatCount="indefinite"/>'
-             f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.9;1" dur="5s" begin="{T}s" repeatCount="indefinite"/></rect>')
+             f'<animate attributeName="x" values="{x0 - 46};{x0 + gw}" dur="5s" begin="1s" repeatCount="indefinite"/>'
+             f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.9;1" dur="5s" begin="1s" repeatCount="indefinite"/></rect>')
     by = y0 + 7 * cs + 22
     o.append(f'<rect x="{x0}" y="{by - 9}" width="10" height="10" rx="2" fill="none" stroke="{G4}" stroke-width="1.5"/>'
              f'<text x="{x0 + 16}" y="{by}" font-family="{MONO}" font-size="11" fill="{MUTED}">longest streak</text>'
@@ -497,7 +509,7 @@ def project(p):
     # border trace on load
     per = 2 * (W + H)
     o.append(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="none" stroke="{G4}" stroke-width="1.5" stroke-dasharray="120 {per}" stroke-dashoffset="0" opacity="0">'
-             f'<animate attributeName="stroke-dashoffset" values="0;{-per}" dur="2.2s" fill="freeze"/><animate attributeName="opacity" values="0;1;0" dur="2.2s" fill="freeze"/></rect>')
+             f'<animate attributeName="stroke-dashoffset" values="0;{-per}" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.9;1" dur="3s" repeatCount="indefinite"/></rect>')
     return svg(W, H, "".join(o), p["name"])
 
 
@@ -556,8 +568,11 @@ for k, v in files.items():
         f.write(v)
 
 
+VER = hashlib.sha1(open(__file__, "rb").read()).hexdigest()[:8]
+
+
 def img(name, w, alt, href=None):
-    tag = f'<img src="{RAW}/{name}.svg" width="{w}" alt="{esc(alt)}" />'
+    tag = f'<img src="{RAW}/{name}.svg?v={VER}" width="{w}" alt="{esc(alt)}" />'
     return f'<a href="{href}">{tag}</a>' if href else tag
 
 
