@@ -15,7 +15,7 @@ LOGIN = "HackerDLJ"
 NAME = "LUKE JEBASUNDAR D"
 ROLE = "Developer"
 LINE2 = "2nd year · Francis Xavier Engineering College"
-AVATAR = "https://avatars.githubusercontent.com/u/205523419?v=4&s=96"
+AVATAR = "https://avatars.githubusercontent.com/u/205523419?v=4&s=128"
 ABOUT = None  # built from live data below
 LINKS = [("GitHub", "github", "https://github.com/HackerDLJ"), ("X", "x", "https://x.com/lukejebasundar"),
          ("LinkedIn", "in", "https://linkedin.com/in/lukejebasundar")]
@@ -230,13 +230,14 @@ FONT = {
 
 
 # ─────────────────────────── hero ───────────────────────────
-def avatar_grid(n=30):
+def avatar_grid(n=32):
     try:
         from PIL import Image
         raw = urllib.request.urlopen(urllib.request.Request(AVATAR, headers={"User-Agent": "x"}), timeout=20).read()
         im = Image.open(io.BytesIO(raw)).convert("L").resize((n, n), Image.LANCZOS)
         px = list(im.tobytes())
-        return [[min(4, int(px[r * n + c] / 52)) for c in range(n)] for r in range(n)]
+        lv = lambda v: 4 if v > 150 else 3 if v > 85 else 2 if v > 40 else 0
+        return [[lv(px[r * n + c]) for c in range(n)] for r in range(n)]
     except Exception as e:  # fallback: a pixel "DLJ" ring
         print("avatar fallback:", e)
         g = []
@@ -253,24 +254,36 @@ def hero():
     W, H, T = 1000, 300, 4.2
     o = []
     # pixel avatar: commits rain down column by column, then a scan line loops
-    n, cs = 30, 8
-    ax, ay = 32, 33
+    n, cs = 32, 8
+    ax, ay = 26, 22
     grid = avatar_grid(n)
     mid = (n - 1) / 2
     maxd = math.hypot(mid, mid)
-    o.append(f'<g>')
+    dims = ["#101a14", "#121e17", "#0f1813"]
     for r in range(n):
         for c in range(n):
-            o.append(f'<rect x="{ax + c * cs}" y="{ay + r * cs}" width="{cs - 1}" height="{cs - 1}" fill="{EMPTY}"/>')
+            dist = math.hypot(r - mid, c - mid) / maxd
+            b = .2 + dist * 1.3
+            kt, C = keys(b, .25, T)
+            # backing grid dims a little as the wave passes, like a screen refreshing
+            o.append(f'<rect x="{ax + c * cs}" y="{ay + r * cs}" width="{cs - 1.5}" height="{cs - 1.5}" rx="1.2" fill="{dims[int(h01("d", r, c) * 3)]}">'
+                     f'<animate attributeName="opacity" values=".45;.45;1;1;.45;.45" keyTimes="{kt}" dur="{C}s" repeatCount="indefinite"/></rect>')
     for r in range(n):
         for c in range(n):
             lv = grid[r][c]
             if lv < 2:
                 continue
             dist = math.hypot(r - mid, c - mid) / maxd
-            b = .25 + dist * 1.5 + h01(r, c) * .12
-            o.append(f'<rect x="{ax + c * cs}" y="{ay + r * cs}" width="{cs - 1}" height="{cs - 1}" fill="{LV[lv]}">{reveal(b, T, .3, 0)}</rect>')
-    o.append('</g>')
+            b = .25 + dist * 1.3 + h01(r, c) * .22  # ragged wavefront
+            kt, C = keys(b, .35, T)
+            col = LV[lv]
+            tw = ""
+            if lv == 4 and h01("tw", r, c) > .86:  # a few pixels breathe while it rests
+                tw = (f'<animate attributeName="fill" values="{G4};{G3};{G4}" dur="{2.5 + h01("td", r, c) * 3:.2f}s" '
+                      f'begin="{h01("tb", r, c) * 3:.2f}s" repeatCount="indefinite"/>')
+            o.append(f'<rect x="{ax + c * cs}" y="{ay + r * cs}" width="{cs - 1.5}" height="{cs - 1.5}" rx="1.2" fill="{col}">'
+                     f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" calcMode="spline" keySplines="{EASE}" dur="{C}s" repeatCount="indefinite"/>'
+                     f'{tw}</rect>')
     # right column
     x0 = 300
     o.append(f'<text x="{x0}" y="62" font-family="{MONO}" font-size="14" fill="{MUTED}">~/hackerdlj <tspan fill="{G4}">$</tspan> whoami</text>')
