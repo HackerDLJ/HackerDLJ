@@ -54,7 +54,7 @@ def sha(s):
     return hashlib.sha1(s.encode()).hexdigest()[:7]
 
 
-HOLD = 5  # seconds a finished card rests before it dissolves and rebuilds
+HOLD = 8  # seconds a finished card rests before it dissolves and rebuilds
 EASE = "0 0 1 1;.16 1 .3 1;0 0 1 1;.7 0 .84 0;0 0 1 1"  # hold · ease-out in · hold · ease-in out · hold
 
 
@@ -69,6 +69,13 @@ def keys(b, d, T):
     b = min(b, T - d)
     k = [0, b / C, (b + d) / C, (T + HOLD + b) / C, (T + HOLD + b + d) / C, 1]
     return ";".join(f"{x:.4f}" for x in k), C
+
+
+def window(t0, t1, T, extra=""):
+    C = cycle(T)
+    k = [0, t0 / C, (t0 + .06) / C, t1 / C, (t1 + .06) / C, 1]
+    return (f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{";".join(f"{x:.4f}" for x in k)}" '
+            f'dur="{C}s" repeatCount="indefinite"/>{extra}')
 
 
 def reveal(b, T, d=.5, rise=6):
@@ -221,7 +228,7 @@ FONT = {
 
 
 # ─────────────────────────── hero ───────────────────────────
-def avatar_grid(n=26):
+def avatar_grid(n=30):
     try:
         from PIL import Image
         raw = urllib.request.urlopen(urllib.request.Request(AVATAR, headers={"User-Agent": "x"}), timeout=20).read()
@@ -241,54 +248,50 @@ def avatar_grid(n=26):
 
 
 def hero():
-    W, H, T = 1000, 300, 4.0
+    W, H, T = 1000, 300, 4.2
     o = []
     # pixel avatar: commits rain down column by column, then a scan line loops
-    n, cs = 26, 9
+    n, cs = 30, 8
     ax, ay = 32, 33
     grid = avatar_grid(n)
-    o.append(f'<clipPath id="av"><rect x="{ax}" y="{ay}" width="{n * cs}" height="{n * cs}"/></clipPath><g clip-path="url(#av)">')
+    mid = (n - 1) / 2
+    maxd = math.hypot(mid, mid)
+    o.append(f'<g>')
+    for r in range(n):
+        for c in range(n):
+            o.append(f'<rect x="{ax + c * cs}" y="{ay + r * cs}" width="{cs - 1}" height="{cs - 1}" fill="{EMPTY}"/>')
     for r in range(n):
         for c in range(n):
             lv = grid[r][c]
-            x, y = ax + c * cs, ay + r * cs
             if lv < 2:
-                o.append(f'<rect x="{x}" y="{y}" width="{cs - 1}" height="{cs - 1}" fill="{EMPTY}"/>')
                 continue
-            b = c * .045 + (n - r) * .012 + h01(r, c) * .15
-            kt, C = keys(b, .6, T)
-            up, down = f"0 {-ay - r * cs - 20}", f"0 {n * cs + 40}"
-            o.append(f'<rect x="{x}" y="{y}" width="{cs - 1}" height="{cs - 1}" fill="{LV[lv]}">'
-                     f'<animateTransform attributeName="transform" type="translate" values="{up};{up};0 0;0 0;{down};{down}" '
-                     f'keyTimes="{kt}" calcMode="spline" keySplines="{EASE}" dur="{C}s" repeatCount="indefinite"/></rect>')
-    o.append(f'<rect x="{ax}" y="{ay}" width="{n * cs}" height="14" fill="{G4}" opacity=".18"><animate attributeName="y" values="{ay - 20};{ay + n * cs}" dur="3.2s" begin="{T}s" repeatCount="indefinite"/></rect></g>')
+            dist = math.hypot(r - mid, c - mid) / maxd
+            b = .25 + dist * 1.5 + h01(r, c) * .12
+            o.append(f'<rect x="{ax + c * cs}" y="{ay + r * cs}" width="{cs - 1}" height="{cs - 1}" fill="{LV[lv]}">{reveal(b, T, .3, 0)}</rect>')
+    o.append('</g>')
     # right column
     x0 = 300
     o.append(f'<text x="{x0}" y="62" font-family="{MONO}" font-size="14" fill="{MUTED}">~/hackerdlj <tspan fill="{G4}">$</tspan> whoami</text>')
     # name in dot matrix, letters land one by one
     cw = 6
     gx, gy = x0, 78
-    o.append(f'<g>')
+    S = .35  # scramble starts
+    for i, ch in enumerate(NAME):
+        for r in range(7):
+            for c in range(6):
+                o.append(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{EMPTY}"/>')
     for i, ch in enumerate(NAME):
         rows = FONT.get(ch, FONT[" "]).split()
-        b = .7 + i * .09
-        # scramble: random pixels flash in this slot just before the letter lands
-        C = cycle(T)
-        ks = [0, max(b - .5, 0) / C, max(b - .45, .01) / C, (b + .05) / C, (b + .1) / C, 1]
-        noise = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{G3}"/>'
-                        for r in range(7) for c in range(5) if h01("n", i, r, c, NOW.hour) > .55)
-        o.append(f'<g opacity="0">{noise}<animate attributeName="opacity" values="0;0;1;1;0;0" '
-                 f'keyTimes="{";".join(f"{v:.4f}" for v in ks)}" dur="{C}s" repeatCount="indefinite"/></g>')
-        o.append(f'<g>{reveal(b, T, .35, 0)}')
-        for r, bits in enumerate(rows):
-            for c, bit in enumerate(bits + "0"):
-                x, y = gx + (i * 6 + c) * cw, gy + r * cw
-                if bit == "1":
-                    o.append(f'<rect x="{x}" y="{y}" width="5" height="5" fill="{[G3, G4, G4][int(h01(i, r, c) * 3)]}"/>')
-                else:
-                    o.append(f'<rect x="{x}" y="{y}" width="5" height="5" fill="{EMPTY}"/>')
-        o.append("</g>")
-    o.append("</g>")
+        b = 1.05 + i * .13  # this letter locks in
+        frames = []
+        for f in range(2):
+            cells = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{[G2, G3, G4][int(h01("c", i, r, c, f) * 3)]}"/>'
+                            for r in range(7) for c in range(5) if h01("n", i, r, c, f) > .5)
+            frames.append(f'<g>{cells}<animate attributeName="opacity" values="{"1;0" if f == 0 else "0;1"}" calcMode="discrete" dur=".16s" repeatCount="indefinite"/></g>')
+        o.append(f'<g opacity="0">{"".join(frames)}{window(S + i * .025, b, T)}</g>')
+        lit = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{[G3, G4, G4][int(h01(i, r, c) * 3)]}"/>'
+                      for r, bits in enumerate(rows) for c, bit in enumerate(bits) if bit == "1")
+        o.append(f'<g>{lit}{reveal(b, T, .12, 0)}</g>')
     lx = gx + len(NAME) * 6 * cw - 6
     o.append(f'<text x="{lx - 66}" y="136" text-anchor="end" font-family="{MONO}" font-size="10" fill="{MUTED}">Less</text>'
              + "".join(f'<rect x="{lx - 60 + k * 12}" y="128" width="9" height="9" fill="{LV[k + 1]}"/>' for k in range(4))
@@ -308,11 +311,14 @@ def about():
     rows = ABOUT
     W, rh, top = 1000, 40, 112
     H = top + len(rows) * rh + 24
-    T = 1 + len(rows) * .35 + 1
+    CMD = "$ git log --graph --oneline --decorate --all"
+    R0 = .4 + len(CMD) * .028 + .25  # rows start after the command is typed
+    T = R0 + len(rows) * .38 + .7
     lane = lambda k: 56 + k * 26
     o = [heading("About", "git log --graph"),
          f'<rect x="24" y="64" width="{W - 48}" height="{H - 84}" rx="8" fill="#08100b" stroke="{BORDER}"/>',
-         f'<text x="44" y="94" font-family="{MONO}" font-size="14" fill="{MUTED}">$ git log --graph --oneline --decorate --all</text>']
+         f'<text x="44" y="94" font-family="{MONO}" font-size="14" fill="{MUTED}" xml:space="preserve">'
+         + "".join(f'<tspan>{esc(ch)}{reveal(.4 + j * .028, T, .04, 0)}</tspan>' for j, ch in enumerate(CMD)) + '</text>']
     ys = [top + i * rh for i in range(len(rows))]
     side = [i for i, r in enumerate(rows) if r[0] == 1]
     # edges
@@ -330,15 +336,15 @@ def about():
             d = f"M{x0},{y0} C{x0},{(y0 + y1) / 2} {x1},{(y0 + y1) / 2} {x1},{y1}"
             L = abs(y1 - y0) + 30
             o.append(f'<path d="{d}" fill="none" stroke="{AMBER}" stroke-width="3" stroke-dasharray="{L}" stroke-dashoffset="0">'
-                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L};{L}" keyTimes="{keys(.15 * T, .4 * T, T)[0]}" calcMode="spline" keySplines="{EASE}" dur="{cycle(T)}s" repeatCount="indefinite"/></path>')
+                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L};{L}" keyTimes="{keys(R0 + .2, .9, T)[0]}" calcMode="spline" keySplines="{EASE}" dur="{cycle(T)}s" repeatCount="indefinite"/></path>')
         else:
             x0, y0, x1, y1, col = e
             L = y1 - y0
             o.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y1}" stroke="{col}" stroke-width="3" stroke-dasharray="{L}" stroke-dashoffset="0">'
-                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L};{L}" keyTimes="{keys(.05 * T, .65 * T, T)[0]}" calcMode="spline" keySplines="{EASE}" dur="{cycle(T)}s" repeatCount="indefinite"/></line>')
+                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L};{L}" keyTimes="{keys(R0, len(rows) * .38, T)[0]}" calcMode="spline" keySplines="{EASE}" dur="{cycle(T)}s" repeatCount="indefinite"/></line>')
     for i, (ln, refs, msg, note) in enumerate(rows):
         msg = msg.format(total=TOTAL)
-        y, x, b = ys[i], lane(ln), .5 + i * .35
+        y, x, b = ys[i], lane(ln), R0 + i * .38
         col = G4 if ln == 0 else AMBER
         o.append(f'<g>{reveal(b, T)}<rect x="{x - 7}" y="{y - 7}" width="14" height="14" rx="2" fill="{col}"/>'
                  f'<text x="{lane(1) + 26}" y="{y + 5}" font-family="{MONO}" font-size="15" fill="{TEXT}">'
