@@ -66,6 +66,30 @@ def keys(b, d, T):
     return ";".join(f"{x:.4f}" for x in k), C
 
 
+def circ(on, C, ramp=.06):
+    """opacity animation that is 1 inside the given (start, end) intervals of a
+    C-second loop; intervals may wrap past C."""
+    segs = []
+    for a, b in on:
+        a, b = a % C, b % C
+        segs += [(a, b)] if a < b else [(a, C), (0, b)]
+    segs.sort()
+    pts = [(0.0, 1 if segs and segs[0][0] <= 0 else 0)]
+    for a, b in segs:
+        if a > 0:
+            pts += [(a, 0), (min(a + ramp, b), 1)]
+        if b < C:
+            pts += [(b, 1), (min(b + ramp, C), 0)]
+    pts.append((C, pts[-1][1]))
+    clean = []
+    for t, v in pts:
+        t = max(t, clean[-1][0] if clean else 0)
+        clean.append((t, v))
+    kt = ";".join(f"{t / C:.4f}" for t, _ in clean)
+    vals = ";".join(str(v) for _, v in clean)
+    return f'<animate attributeName="opacity" values="{vals}" keyTimes="{kt}" dur="{C}s" repeatCount="indefinite"/>'
+
+
 def window(t0, t1, T, extra=""):
     C = cycle(T)
     k = [0, t0 / C, (t0 + .06) / C, t1 / C, (t1 + .06) / C, 1]
@@ -286,31 +310,36 @@ def hero():
                      f'{tw}</rect>')
     # right column
     x0 = 300
-    o.append(f'<text x="{x0}" y="62" font-family="{MONO}" font-size="14" fill="{MUTED}">~/hackerdlj <tspan fill="{G4}">$</tspan> whoami</text>')
+    o.append(f'<text x="{x0}" y="62" font-family="{MONO}" font-size="14" fill="{MUTED}">~/hackerdlj <tspan fill="{G4}">$</tspan> whoami{reveal(.25, T, .4, 0)}</text>')
     # name in dot matrix, letters land one by one
     cw = 6
     gx, gy = x0, 78
-    S = .35  # scramble starts
-    for i, ch in enumerate(NAME):
+    C = cycle(T)
+    O = T + HOLD  # the moment the hero starts coming apart
+    ncols = len(NAME) * 6
+    for i in range(len(NAME)):
         for r in range(7):
             for c in range(6):
-                o.append(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{EMPTY}"/>')
+                o.append(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" rx=".8" fill="{EMPTY}"/>')
     for i, ch in enumerate(NAME):
         rows = FONT.get(ch, FONT[" "]).split()
-        b = 1.05 + i * .13  # this letter locks in
+        te = O + i * .12            # erased, left to right
+        tn = te + .45               # noise rolls in behind the eraser (wraps into the next loop)
+        tl = 1.05 + i * .13         # locks in, left to right
         frames = []
-        for f in range(2):
-            cells = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{[G2, G3, G4][int(h01("c", i, r, c, f) * 3)]}"/>'
-                            for r in range(7) for c in range(5) if h01("n", i, r, c, f) > .5)
-            frames.append(f'<g>{cells}<animate attributeName="opacity" values="{"1;0" if f == 0 else "0;1"}" calcMode="discrete" dur=".16s" repeatCount="indefinite"/></g>')
-        o.append(f'<g opacity="0">{"".join(frames)}{window(S + i * .025, b, T)}</g>')
-        lit = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" fill="{[G3, G4, G4][int(h01(i, r, c) * 3)]}"/>'
+        for f in range(3):
+            cells = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" rx=".8" fill="{LV[1 + int(h01("c", i, r, c, f) * 4)]}"/>'
+                            for r in range(7) for c in range(6) if h01("n", i, r, c, f) > .42)
+            vals = ";".join("1" if k == f else "0" for k in range(3))
+            frames.append(f'<g>{cells}<animate attributeName="opacity" values="{vals}" calcMode="discrete" dur=".24s" repeatCount="indefinite"/></g>')
+        o.append(f'<g>{"".join(frames)}{circ([(tn, tl)], C)}</g>')
+        lit = "".join(f'<rect x="{gx + (i * 6 + c) * cw}" y="{gy + r * cw}" width="5" height="5" rx=".8" fill="{[G3, G4, G4][int(h01(i, r, c) * 3)]}"/>'
                       for r, bits in enumerate(rows) for c, bit in enumerate(bits) if bit == "1")
-        o.append(f'<g>{lit}{reveal(b, T, .12, 0)}</g>')
+        o.append(f'<g>{lit}{circ([(tl, te)], C)}</g>')
     lx = gx + len(NAME) * 6 * cw - 6
-    o.append(f'<text x="{lx - 66}" y="136" text-anchor="end" font-family="{MONO}" font-size="10" fill="{MUTED}">Less</text>'
+    o.append('<g>' + f'<text x="{lx - 66}" y="136" text-anchor="end" font-family="{MONO}" font-size="10" fill="{MUTED}">Less</text>'
              + "".join(f'<rect x="{lx - 60 + k * 12}" y="128" width="9" height="9" fill="{LV[k + 1]}"/>' for k in range(4))
-             + f'<text x="{lx}" y="136" font-family="{MONO}" font-size="10" fill="{MUTED}" dx="2">More</text>')
+             + f'<text x="{lx}" y="136" font-family="{MONO}" font-size="10" fill="{MUTED}" dx="2">More</text>' + reveal(2.6, T, .5, 0) + '</g>')
     o.append(f'<text x="{x0}" y="186" font-family="{MONO}" font-size="30" font-weight="700" fill="{TEXT}">{esc(ROLE)}{reveal(1.9, T)}</text>')
     pin = (f'<path d="M{x0 + 6} 222c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z" fill="none" stroke="{G4}" stroke-width="1.6"/>'
            f'<circle cx="{x0 + 6}" cy="211" r="2" fill="{G4}"/>')
