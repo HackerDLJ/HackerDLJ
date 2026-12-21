@@ -517,27 +517,38 @@ def wrap(s, n, lines=2):
     return out
 
 
-def project(p):
-    W, H, T = 490, 170, 2.0
+PT = 3.2  # shared timeline for the project header + cards, so the stagger lines up
+
+
+def projects_head():
+    W, H = 1000, 64
+    o = [heading("Projects", "click a card to open it", y=40)]
+    for k in range(22):
+        sz = 4 + k * .35
+        x = W - 30 - (21 - k) * 13 - sz
+        o.append(f'<rect x="{x:.1f}" y="{32 - sz / 2:.1f}" width="{sz:.1f}" height="{sz:.1f}" rx="1" fill="{LV[min(4, 1 + k // 5)]}">{reveal(.2 + k * .06, PT, .3, 0)}</rect>')
+    return svg(W, H, "".join(o), "Projects")
+
+
+def project(p, idx=0):
+    W, H, T = 490, 170, PT
+    b0 = .35 + idx * .38
     name = p["name"] if len(p["name"]) <= 30 else p["name"][:28] + "…"
-    o = [f'<path d="M30 26h12a3 3 0 0 1 3 3v20l-4-3-4 3h-7a3 3 0 0 1-3-3V29a3 3 0 0 1 3-3z" fill="none" stroke="{G4}" stroke-width="2"/>',
-         f'<text x="56" y="44" font-family="{MONO}" font-size="18" font-weight="700" fill="{TEXT}">{esc(name)}</text>',
-         f'<text x="56" y="64" font-family="{MONO}" font-size="11" fill="{MUTED}">github.com/{LOGIN.lower()}/{esc(p["name"][:40])}</text>']
-    # identicon unique to the repo, assembles on load
+    o = [f'<g>{reveal(b0, T, .45, 0)}<path d="M30 26h12a3 3 0 0 1 3 3v20l-4-3-4 3h-7a3 3 0 0 1-3-3V29a3 3 0 0 1 3-3z" fill="none" stroke="{G4}" stroke-width="2"/>'
+         f'<text x="56" y="44" font-family="{MONO}" font-size="18" font-weight="700" fill="{TEXT}">{esc(name)}</text></g>',
+         f'<text x="56" y="64" font-family="{MONO}" font-size="11" fill="{MUTED}">github.com/{LOGIN.lower()}/{esc(p["name"][:40])}{reveal(b0 + .12, T, .45, 4)}</text>']
     for r in range(3):
         for c in range(3):
             on = h01(p["name"], r, min(c, 2 - c)) > .35
-            o.append(f'<rect x="{W - 58 + c * 10}" y="{24 + r * 10}" width="8" height="8" rx="1" fill="{G4 if on else G1}">{reveal(.2 + (r * 3 + c) * .07, T, .35, 3)}</rect>')
+            o.append(f'<rect x="{W - 58 + c * 10}" y="{24 + r * 10}" width="8" height="8" rx="1" fill="{G4 if on else G1}">{reveal(b0 + .1 + (r * 3 + c) * .04, T, .25, 0)}</rect>')
     for k, line in enumerate(wrap(p["desc"] or "No description yet", 52)):
-        o.append(f'<text x="28" y="{98 + k * 20}" font-family="{MONO}" font-size="13.5" fill="{TEXT}">{esc(line)}</text>')
+        o.append(f'<text x="28" y="{98 + k * 20}" font-family="{MONO}" font-size="13.5" fill="{TEXT}">{esc(line)}{reveal(b0 + .22 + k * .08, T, .45, 4)}</text>')
+    foot = ""
     if p["lang"]:
-        o.append(f'<rect x="28" y="{H - 30}" width="9" height="9" rx="1" fill="{p["color"]}"/>'
+        foot += (f'<rect x="28" y="{H - 30}" width="9" height="9" rx="1" fill="{p["color"]}"/>'
                  f'<text x="44" y="{H - 22}" font-family="{MONO}" font-size="12" fill="{MUTED}">{esc(p["lang"])}</text>')
-    o.append(f'<text x="{W - 28}" y="{H - 22}" text-anchor="end" font-family="{MONO}" font-size="12" fill="{MUTED}">★ {p["stars"]}</text>')
-    # border trace on load
-    per = 2 * (W + H)
-    o.append(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="none" stroke="{G4}" stroke-width="1.5" stroke-dasharray="120 {per}" stroke-dashoffset="0" opacity="0">'
-             f'<animate attributeName="stroke-dashoffset" values="0;{-per}" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.9;1" dur="3s" repeatCount="indefinite"/></rect>')
+    foot += f'<text x="{W - 28}" y="{H - 22}" text-anchor="end" font-family="{MONO}" font-size="12" fill="{MUTED}">★ {p["stars"]}</text>'
+    o.append(f'<g>{foot}{reveal(b0 + .38, T, .45, 0)}</g>')
     return svg(W, H, "".join(o), p["name"])
 
 
@@ -551,15 +562,17 @@ ICONS = {  # 7×7 pixel glyphs (original drawings)
 }
 
 
-def button(label, key):
-    W, H = 190, 58
+def button(label, key, idx=0):
+    W, H, T = 190, 58, 2.4
+    b0 = .3 + idx * .3
     o = []
     for r, bits in enumerate(ICONS[key].split()):
         for c, b in enumerate(bits):
             o.append(f'<rect x="{18 + c * 4}" y="{15 + r * 4}" width="3" height="3" fill="{G4 if b == "1" else EMPTY}"/>')
     o.append(f'<text x="58" y="35" font-family="{MONO}" font-size="16" font-weight="700" fill="{TEXT}">{esc(label)}</text>')
+    o = [f'<g>{"".join(o)}{reveal(b0, T, .45, 0)}</g>']
     for k, (dx, dy) in enumerate([(0, 3), (1, 2), (2, 1), (3, 0), (1, 0), (2, 0), (3, 1), (3, 2)]):
-        o.append(f'<rect x="{W - 34 + dx * 4}" y="{22 + dy * 4}" width="3" height="3" fill="{G4}"/>')
+        o.append(f'<rect x="{W - 34 + dx * 4}" y="{22 + dy * 4}" width="3" height="3" fill="{G4}">{reveal(b0 + .2 + k * .03, T, .2, 0)}</rect>')
     return svg(W, H, "".join(o), label)
 
 
@@ -587,10 +600,11 @@ def push():
 # ─────────────────────────── write ───────────────────────────
 files = {"hero": hero(), "about": about(), "stats": stats(), "languages": languages(),
          "contributions": contributions(), "processes": processes(), "push": push()}
+files["projects"] = projects_head()
 for i, p in enumerate(D["pinned"][:6]):
-    files[f"project-{i + 1}"] = project(p)
-for label, key, _ in LINKS:
-    files[f"link-{key}"] = button(label, key)
+    files[f"project-{i + 1}"] = project(p, i)
+for i, (label, key, _) in enumerate(LINKS):
+    files[f"link-{key}"] = button(label, key, i)
 for k, v in files.items():
     with open(os.path.join(OUT, f"{k}.svg"), "w") as f:
         f.write(v)
@@ -629,6 +643,10 @@ readme = f"""<!-- Generated by scripts/build.py. Edit the config there, not this
 
 <p align="center">
   {img("processes", "100%", "Processes")}
+</p>
+
+<p align="center">
+  {img("projects", "100%", "Projects")}
 </p>
 
 <p align="center">
