@@ -16,17 +16,9 @@ NAME = "LUKE JEBASUNDAR D"
 ROLE = "Developer"
 LINE2 = "2nd year · Francis Xavier Engineering College"
 AVATAR = "https://avatars.githubusercontent.com/u/205523419?v=4&s=96"
-ABOUT = [  # (lane, refs, message, right-hand note)   lane 1 = side branch
-    (0, "HEAD -> main", "May the Father of Understanding Guide Us ❤", "now"),
-    (1, "dlj-productions", "Engineer at DLJ Productions", "work"),
-    (0, "", "Writing Python, TypeScript, JavaScript", "2026"),
-    (1, "", "Shipping Nightwriting · Tide · LULER", "ship it"),
-    (0, "", "2nd year @ Francis Xavier Engineering College", "fxec"),
-    (0, "", "{total} contributions in the last year", "last 12 months"),
-]
+ABOUT = None  # built from live data below
 LINKS = [("GitHub", "github", "https://github.com/HackerDLJ"), ("X", "x", "https://x.com/lukejebasundar"),
-         ("LinkedIn", "in", "https://linkedin.com/in/lukejebasundar"), ("YouTube", "yt", "https://youtube.com/@dljcodes"),
-         ("Instagram", "ig", "https://instagram.com/lukejebasundar")]
+         ("LinkedIn", "in", "https://linkedin.com/in/lukejebasundar")]
 RAW = f"https://raw.githubusercontent.com/{LOGIN}/{LOGIN}/output"
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "dist"
@@ -106,7 +98,7 @@ def heading(title, sub, x=28, y=42):
 
 
 # ─────────────────────────── data ───────────────────────────
-Q = """query($l:String!){user(login:$l){name bio location followers{totalCount}
+Q = """query($l:String!){user(login:$l){name bio location company followers{totalCount}
  pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name description url stargazerCount forkCount primaryLanguage{name color}}}}
  repositories(ownerAffiliations:OWNER,isFork:false,first:100,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount
   nodes{name description pushedAt stargazerCount isPrivate languages(first:8,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}}
@@ -134,6 +126,7 @@ def fetch():
             langs[e["node"]["name"]] = langs.get(e["node"]["name"], 0) + e["size"]
     days = [(d["date"], d["contributionCount"]) for w in cc["contributionCalendar"]["weeks"] for d in w["contributionDays"]]
     return dict(
+        bio=u["bio"] or "", location=u["location"] or "Anonymous", company=(u["company"] or "").lstrip("@"),
         days=days, total=cc["contributionCalendar"]["totalContributions"],
         commits=cc["totalCommitContributions"] + cc["restrictedContributionsCount"],
         prs=cc["totalPullRequestContributions"], issues=cc["totalIssueContributions"],
@@ -163,6 +156,7 @@ def snapshot():
         x[1] = max(1, round(x[1] * 1435 / s)) if x[1] else 0
     days[[i for i, x in enumerate(days) if x[1]][-1]][1] += 1435 - sum(c for _, c in days)
     return dict(
+        bio="May the Father of Understanding Guide Us ❤", location="Anonymous", company="DLJ Productions",
         days=[(d.isoformat(), c) for d, c in days], total=1435, commits=800, prs=32, issues=3, stars=88, repos=29,
         langs={"Python": 65, "TypeScript": 19, "JavaScript": 8, "Jupyter Notebook": 6, "HTML": 2},
         pinned=[
@@ -202,6 +196,11 @@ def streaks():
 
 
 CUR, CUR_RNG, LONG, LONG_RNG = streaks()
+_top = [n for n, _ in sorted(D["langs"].items(), key=lambda x: -x[1])[:3]]
+ABOUT = [(0, "HEAD -> main", D["bio"] or "Hello, world", "now"),
+         (0, "", "Writing " + ", ".join(_top), str(TODAY.year)),
+         (0, "", f"Working at {D['company'] or 'DLJ Productions'}", "work"),
+         (0, "", "{total} contributions in the last year", "last 12 months")]
 TOTAL = f'{D["total"]:,}'
 
 
@@ -300,21 +299,19 @@ def hero():
              + "".join(f'<rect x="{lx - 60 + k * 12}" y="128" width="9" height="9" fill="{LV[k + 1]}"/>' for k in range(4))
              + f'<text x="{lx}" y="136" font-family="{MONO}" font-size="10" fill="{MUTED}" dx="2">More</text>')
     o.append(f'<text x="{x0}" y="186" font-family="{MONO}" font-size="30" font-weight="700" fill="{TEXT}">{esc(ROLE)}{reveal(1.9, T)}</text>')
-    o.append(f'<text x="{x0}" y="218" font-family="{MONO}" font-size="15" fill="{MUTED}">◉ {esc(LINE2)}{reveal(2.2, T)}</text>')
+    pin = (f'<path d="M{x0 + 6} 222c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z" fill="none" stroke="{G4}" stroke-width="1.6"/>'
+           f'<circle cx="{x0 + 6}" cy="211" r="2" fill="{G4}"/>')
+    o.append(f'<g>{pin}<text x="{x0 + 20}" y="218" font-family="{MONO}" font-size="15" fill="{MUTED}">{esc(D["location"])}</text>{reveal(2.2, T)}</g>')
     o.append(f'<text x="{x0}" y="248" font-family="{MONO}" font-size="15" fill="{G4}">@{LOGIN.lower()}{reveal(2.4, T)}</text>')
-    # live chip
-    o.append(f'<g>{reveal(2.6, T)}<rect x="808" y="22" width="166" height="26" rx="13" fill="{G1}" stroke="{G2}"/>'
-             f'<circle cx="824" cy="35" r="4" fill="{G4}"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>'
-             f'<text x="836" y="40" font-family="{MONO}" font-size="12" fill="{TEXT}">live · {NOW:%H:%M} IST</text></g>')
     return svg(W, H, "".join(o), f"{NAME} · {ROLE}")
 
 
 # ─────────────────────────── about: git log --graph ───────────────────────────
 def about():
     rows = ABOUT
-    W, rh, top = 1000, 40, 112
+    W, rh, top = 1000, 42, 132
     H = top + len(rows) * rh + 24
-    CMD = "$ git log --graph --oneline --decorate --all"
+    CMD = "$ git log --graph --oneline --decorate"
     R0 = .4 + len(CMD) * .028 + .25  # rows start after the command is typed
     T = R0 + len(rows) * .38 + .7
     lane = lambda k: 56 + k * 26
@@ -433,22 +430,11 @@ def contributions():
         o.append(f'<rect x="{x}" y="{y}" width="{cs - 3}" height="{cs - 3}" rx="2" fill="{LV[lv]}">{reveal(b, T, .5, 3)}<title>{d}: {c}</title></rect>')
         if d in lr:
             o.append(f'<rect x="{x - 1.5}" y="{y - 1.5}" width="{cs}" height="{cs}" rx="3" fill="none" stroke="{G4}" stroke-width="1.5"/>')
-    # today pulse
-    (tw, td), _, _ = cells[-1]
-    o.append(f'<rect x="{x0 + tw * cs - 2}" y="{y0 + td * cs - 2}" width="{cs + 1}" height="{cs + 1}" rx="3" fill="none" stroke="{AMBER}">'
-             '<animate attributeName="opacity" values="1;.1;1" dur="1.4s" repeatCount="indefinite"/></rect>')
-    # CI scan beam
     gw = nweeks * cs
-    o.append(f'<defs><linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="{G4}" stop-opacity="0"/>'
-             f'<stop offset=".8" stop-color="{G4}" stop-opacity=".35"/><stop offset="1" stop-color="#d2ffd9" stop-opacity=".9"/></linearGradient></defs>'
-             f'<rect y="{y0 - 4}" width="46" height="{7 * cs + 5}" fill="url(#beam)" x="{x0 - 46}" opacity="0">'
-             f'<animate attributeName="x" values="{x0 - 46};{x0 + gw}" dur="5s" begin="1s" repeatCount="indefinite"/>'
-             f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.9;1" dur="5s" begin="1s" repeatCount="indefinite"/></rect>')
     by = y0 + 7 * cs + 22
     o.append(f'<rect x="{x0}" y="{by - 9}" width="10" height="10" rx="2" fill="none" stroke="{G4}" stroke-width="1.5"/>'
              f'<text x="{x0 + 16}" y="{by}" font-family="{MONO}" font-size="11" fill="{MUTED}">longest streak</text>'
-             f'<rect x="{x0 + 132}" y="{by - 9}" width="10" height="10" rx="2" fill="none" stroke="{AMBER}"/>'
-             f'<text x="{x0 + 148}" y="{by}" font-family="{MONO}" font-size="11" fill="{MUTED}">today</text>'
+             
              f'<text x="{x0 + gw - 102}" y="{by}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{MUTED}">Less</text>'
              + "".join(f'<rect x="{x0 + gw - 96 + k * 14}" y="{by - 9}" width="10" height="10" rx="2" fill="{LV[k]}"/>' for k in range(5))
              + f'<text x="{x0 + gw - 22}" y="{by}" font-family="{MONO}" font-size="11" fill="{MUTED}">More</text>'
@@ -563,43 +549,38 @@ ICONS = {  # 7×7 pixel glyphs (original drawings)
 
 
 def button(label, key, idx=0):
-    W, H, T = 190, 58, 2.4
-    b0 = .3 + idx * .3
+    W, H, T = 330, 66, 2.6
+    b0 = .3 + idx * .35
     o = []
-    for r, bits in enumerate(ICONS[key].split()):
-        for c, b in enumerate(bits):
-            o.append(f'<rect x="{18 + c * 4}" y="{15 + r * 4}" width="3" height="3" fill="{G4 if b == "1" else EMPTY}"/>')
-    o.append(f'<text x="58" y="35" font-family="{MONO}" font-size="16" font-weight="700" fill="{TEXT}">{esc(label)}</text>')
-    o = [f'<g>{"".join(o)}{reveal(b0, T, .45, 0)}</g>']
-    for k, (dx, dy) in enumerate([(0, 3), (1, 2), (2, 1), (3, 0), (1, 0), (2, 0), (3, 1), (3, 2)]):
-        o.append(f'<rect x="{W - 34 + dx * 4}" y="{22 + dy * 4}" width="3" height="3" fill="{G4}">{reveal(b0 + .2 + k * .03, T, .2, 0)}</rect>')
+    for k, (dx, dy, col) in enumerate([(0, 0, G4), (1, 0, G3), (0, 1, G3), (1, 1, G4)]):
+        o.append(f'<rect x="{22 + dx * 13}" y="{20 + dy * 13}" width="11" height="11" rx="2" fill="{col}">{reveal(b0 + k * .05, T, .3, 0)}</rect>')
+    o.append(f'<text x="66" y="40" font-family="{MONO}" font-size="18" font-weight="700" fill="{TEXT}">{esc(label)}{reveal(b0 + .15, T, .4, 0)}</text>')
+    arrow = [(0, 4), (1, 3), (2, 2), (3, 1), (4, 0), (2, 0), (3, 0), (4, 1), (4, 2)]
+    for k, (dx, dy) in enumerate(arrow):
+        o.append(f'<rect x="{W - 48 + dx * 4}" y="{23 + dy * 4}" width="3" height="3" fill="{G4}">{reveal(b0 + .25 + k * .04, T, .2, 0)}</rect>')
     return svg(W, H, "".join(o), label)
 
 
 # ─────────────────────────── git push footer ───────────────────────────
 def push():
-    W, H, T = 1000, 214, 4.0
-    objs = D["total"]
-    lines = [(f'<tspan fill="{G4}">$</tspan> git push origin main', TEXT, .1),
-             (f"Enumerating objects: {objs}, done.", MUTED, .5),
-             (f"Counting objects: 100% ({objs}/{objs}), done.", MUTED, .8),
-             ("Writing objects:", MUTED, 1.1)]
-    o = []
-    for k, (t, col, b) in enumerate(lines):
-        o.append(f'<text x="32" y="{44 + k * 26}" font-family="{MONO}" font-size="15" fill="{col}">{t}{reveal(b, T, .4)}</text>')
-    bx, by = 190, 44 + 3 * 26 - 12
-    for k in range(48):
-        o.append(f'<rect x="{bx + k * 14}" y="{by}" width="11" height="13" rx="2" fill="{LV[min(4, 1 + k // 12)]}">{reveal(1.2 + k * .04, T, .3, 0)}</rect>')
-    o.append(f'<text x="{W - 32}" y="{by + 12}" text-anchor="end" font-family="{MONO}" font-size="14" fill="{TEXT}">100%{reveal(3.2, T, .4)}</text>')
-    o.append(f'<text x="32" y="{44 + 4 * 26 + 8}" font-family="{MONO}" font-size="19" font-weight="700" fill="{G4}">Everything up-to-date{reveal(3.4, T)}</text>'
-             f'<text x="{W - 32}" y="{44 + 4 * 26 + 8}" text-anchor="end" font-family="{MONO}" font-size="12" fill="{MUTED}">github.com/{LOGIN.lower()}{reveal(3.4, T)}</text>'
-             f'<text x="32" y="{H - 22}" font-family="{MONO}" font-size="11" fill="{MUTED}">built {NOW:%d %b %Y · %H:%M} IST by GitHub Actions · self-hosted, no trackers · Tirunelveli</text>')
+    W, H, T = 1000, 150, 3.6
+    cmd = "git push origin main"
+    o = [f'<text x="28" y="42" font-family="{MONO}" font-size="15" fill="{TEXT}" xml:space="preserve">'
+         f'<tspan fill="{G4}">$<animate attributeName="opacity" values="1;1" dur="1s"/></tspan> '
+         + "".join(f'<tspan>{esc(ch)}{reveal(.25 + j * .035, T, .05, 0)}</tspan>' for j, ch in enumerate(cmd)) + "</text>"]
+    n = 60
+    for k in range(n):
+        col = G1 if k < 18 else G2 if k < 32 else G3 if k < 46 else G4
+        o.append(f'<rect x="{28 + k * 15.8:.1f}" y="62" width="12" height="12" rx="2" fill="{col}">{reveal(1.05 + k * .033, T, .25, 0)}</rect>')
+    o.append(f'<text x="28" y="108" font-family="{MONO}" font-size="17" font-weight="700" fill="{G4}">Everything up-to-date{reveal(3.0, T, .45, 0)}</text>'
+             f'<text x="{W - 28}" y="108" text-anchor="end" font-family="{MONO}" font-size="12" fill="{MUTED}">github.com/{LOGIN.lower()}{reveal(3.1, T, .45, 0)}</text>'
+             f'<text x="28" y="{H - 16}" font-family="{MONO}" font-size="10" fill="{G1}">built {NOW:%d %b %Y · %H:%M} IST · self-hosted · Tirunelveli</text>')
     return svg(W, H, "".join(o), "git push")
 
 
 # ─────────────────────────── write ───────────────────────────
 files = {"hero": hero(), "about": about(), "stats": stats(), "languages": languages(),
-         "contributions": contributions(), "processes": processes(), "push": push()}
+         "contributions": contributions(), "push": push()}
 files["projects"] = projects_head()
 for i, p in enumerate(D["pinned"][:6]):
     files[f"project-{i + 1}"] = project(p, i)
@@ -642,10 +623,6 @@ readme = f"""<!-- Generated by scripts/build.py. Edit the config there, not this
 </p>
 
 <p align="center">
-  {img("processes", "100%", "Processes")}
-</p>
-
-<p align="center">
   {img("projects", "100%", "Projects")}
 </p>
 
@@ -654,7 +631,7 @@ readme = f"""<!-- Generated by scripts/build.py. Edit the config there, not this
 </p>
 
 <p align="center">
-  {(chr(10) + "  ").join(img("link-" + k, "19%", lab, url) for lab, k, url in LINKS)}
+  {(chr(10) + "  <br/>" + chr(10) + "  ").join(img("link-" + k, "36%", lab, url) for lab, k, url in LINKS)}
 </p>
 
 <p align="center">
