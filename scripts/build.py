@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 # ─────────────────────────── config ───────────────────────────
 LOGIN = "HackerDLJ"
 NAME = "LUKE JEBASUNDAR D"
-ROLE = "Engineer at DLJ Productions"
+ROLE = "Developer"
 LINE2 = "2nd year · Francis Xavier Engineering College"
 AVATAR = "https://avatars.githubusercontent.com/u/205523419?v=4&s=96"
 ABOUT = [  # (lane, refs, message, right-hand note)   lane 1 = side branch
