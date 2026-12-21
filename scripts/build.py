@@ -58,8 +58,11 @@ HOLD = 8  # seconds a finished card rests before it dissolves and rebuilds
 EASE = "0 0 1 1;.16 1 .3 1;0 0 1 1;.7 0 .84 0;0 0 1 1"  # hold · ease-out in · hold · ease-in out · hold
 
 
+DISSOLVE = .45  # dissolve runs at about twice the speed of the build
+
+
 def cycle(T):
-    return 2 * T + HOLD
+    return T + HOLD + DISSOLVE * T + .6
 
 
 def keys(b, d, T):
@@ -67,7 +70,7 @@ def keys(b, d, T):
     offset in the out-phase, so cards come apart in the order they were built."""
     C = cycle(T)
     b = min(b, T - d)
-    k = [0, b / C, (b + d) / C, (T + HOLD + b) / C, (T + HOLD + b + d) / C, 1]
+    k = [0, b / C, (b + d) / C, (T + HOLD + DISSOLVE * b) / C, (T + HOLD + DISSOLVE * b + min(d, .3)) / C, 1]
     return ";".join(f"{x:.4f}" for x in k), C
 
 
@@ -315,7 +318,7 @@ def about():
     R0 = .4 + len(CMD) * .028 + .25  # rows start after the command is typed
     T = R0 + len(rows) * .38 + .7
     lane = lambda k: 56 + k * 26
-    o = [heading("About", "git log --graph"),
+    o = [f'<g>{heading("About", "git log --graph")}{reveal(.05, 1.5 + len(rows) * .38 + .7 + .4 + 45 * .028, .4, 0)}</g>',
          f'<rect x="24" y="64" width="{W - 48}" height="{H - 84}" rx="8" fill="#08100b" stroke="{BORDER}"/>',
          f'<text x="44" y="94" font-family="{MONO}" font-size="14" fill="{MUTED}" xml:space="preserve">'
          + "".join(f'<tspan>{esc(ch)}{reveal(.4 + j * .028, T, .04, 0)}</tspan>' for j, ch in enumerate(CMD)) + '</text>']
