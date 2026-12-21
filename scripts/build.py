@@ -54,20 +54,33 @@ def sha(s):
     return hashlib.sha1(s.encode()).hexdigest()[:7]
 
 
-HOLD = 6  # seconds a finished card stays on screen before it replays
+HOLD = 5  # seconds a finished card rests before it dissolves and rebuilds
+EASE = "0 0 1 1;.16 1 .3 1;0 0 1 1;.7 0 .84 0;0 0 1 1"  # hold · ease-out in · hold · ease-in out · hold
 
 
 def cycle(T):
-    return T + HOLD
+    return 2 * T + HOLD
 
 
-def reveal(b, T, d=.35):
-    """Opacity 0→1 at time b; the card holds, fades out and replays forever.
-    Static renderers ignore SMIL and see the finished frame."""
+def keys(b, d, T):
+    """Six keyTimes: element builds at b, rests, then dissolves at the same
+    offset in the out-phase, so cards come apart in the order they were built."""
     C = cycle(T)
-    k = [0, b / C, (b + d) / C, (C - .7) / C, (C - .3) / C, 1]
-    return (f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{";".join(f"{x:.4f}" for x in k)}" '
-            f'dur="{C}s" repeatCount="indefinite"/>')
+    b = min(b, T - d)
+    k = [0, b / C, (b + d) / C, (T + HOLD + b) / C, (T + HOLD + b + d) / C, 1]
+    return ";".join(f"{x:.4f}" for x in k), C
+
+
+def reveal(b, T, d=.5, rise=6):
+    """Eased fade + slide-up in, mirrored dissolve out, forever.
+    Static renderers ignore SMIL and show the finished frame."""
+    kt, C = keys(b, d, T)
+    out = (f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" calcMode="spline" keySplines="{EASE}" '
+           f'dur="{C}s" repeatCount="indefinite"/>')
+    if rise:
+        out += (f'<animateTransform attributeName="transform" type="translate" values="0 {rise};0 {rise};0 0;0 0;0 {-rise};0 {-rise}" '
+                f'keyTimes="{kt}" calcMode="spline" keySplines="{EASE}" dur="{C}s" repeatCount="indefinite"/>')
+    return out
 
 
 def svg(w, h, body, label):
@@ -243,12 +256,11 @@ def hero():
                 o.append(f'<rect x="{x}" y="{y}" width="{cs - 1}" height="{cs - 1}" fill="{EMPTY}"/>')
                 continue
             b = c * .045 + (n - r) * .012 + h01(r, c) * .15
-            C = cycle(T)
-            up = f"0 {-ay - r * cs - 20}"
-            k = [0, b / C, (b + .45) / C, (C - .9 + c * .015) / C, (C - .4 + c * .015) / C, 1]
+            kt, C = keys(b, .6, T)
+            up, down = f"0 {-ay - r * cs - 20}", f"0 {n * cs + 40}"
             o.append(f'<rect x="{x}" y="{y}" width="{cs - 1}" height="{cs - 1}" fill="{LV[lv]}">'
-                     f'<animateTransform attributeName="transform" type="translate" values="{up};{up};0 0;0 0;0 {n * cs + 40};0 {n * cs + 40}" '
-                     f'keyTimes="{";".join(f"{v:.4f}" for v in k)}" dur="{C}s" repeatCount="indefinite"/></rect>')
+                     f'<animateTransform attributeName="transform" type="translate" values="{up};{up};0 0;0 0;{down};{down}" '
+                     f'keyTimes="{kt}" calcMode="spline" keySplines="{EASE}" dur="{C}s" repeatCount="indefinite"/></rect>')
     o.append(f'<rect x="{ax}" y="{ay}" width="{n * cs}" height="14" fill="{G4}" opacity=".18"><animate attributeName="y" values="{ay - 20};{ay + n * cs}" dur="3.2s" begin="{T}s" repeatCount="indefinite"/></rect></g>')
     # right column
     x0 = 300
@@ -267,7 +279,7 @@ def hero():
                         for r in range(7) for c in range(5) if h01("n", i, r, c, NOW.hour) > .55)
         o.append(f'<g opacity="0">{noise}<animate attributeName="opacity" values="0;0;1;1;0;0" '
                  f'keyTimes="{";".join(f"{v:.4f}" for v in ks)}" dur="{C}s" repeatCount="indefinite"/></g>')
-        o.append(f'<g>{reveal(b, T, .2)}')
+        o.append(f'<g>{reveal(b, T, .35, 0)}')
         for r, bits in enumerate(rows):
             for c, bit in enumerate(bits + "0"):
                 x, y = gx + (i * 6 + c) * cw, gy + r * cw
@@ -318,12 +330,12 @@ def about():
             d = f"M{x0},{y0} C{x0},{(y0 + y1) / 2} {x1},{(y0 + y1) / 2} {x1},{y1}"
             L = abs(y1 - y0) + 30
             o.append(f'<path d="{d}" fill="none" stroke="{AMBER}" stroke-width="3" stroke-dasharray="{L}" stroke-dashoffset="0">'
-                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L}" keyTimes="0;{.15 * T / cycle(T):.3f};{.55 * T / cycle(T):.3f};{(cycle(T) - .4) / cycle(T):.3f};1" dur="{cycle(T)}s" repeatCount="indefinite"/></path>')
+                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L};{L}" keyTimes="{keys(.15 * T, .4 * T, T)[0]}" calcMode="spline" keySplines="{EASE}" dur="{cycle(T)}s" repeatCount="indefinite"/></path>')
         else:
             x0, y0, x1, y1, col = e
             L = y1 - y0
             o.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y1}" stroke="{col}" stroke-width="3" stroke-dasharray="{L}" stroke-dashoffset="0">'
-                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L}" keyTimes="0;{.05 * T / cycle(T):.3f};{.7 * T / cycle(T):.3f};{(cycle(T) - .4) / cycle(T):.3f};1" dur="{cycle(T)}s" repeatCount="indefinite"/></line>')
+                     f'<animate attributeName="stroke-dashoffset" values="{L};{L};0;0;{L};{L}" keyTimes="{keys(.05 * T, .65 * T, T)[0]}" calcMode="spline" keySplines="{EASE}" dur="{cycle(T)}s" repeatCount="indefinite"/></line>')
     for i, (ln, refs, msg, note) in enumerate(rows):
         msg = msg.format(total=TOTAL)
         y, x, b = ys[i], lane(ln), .5 + i * .35
@@ -352,7 +364,7 @@ def stats():
             col = LV[min(4, 1 + r * 4 // 10)]
             b = .3 + i * .18 + r * .05
             for c in range(3):
-                o.append(f'<rect x="{cx + c * cs}" y="{base - (r + 1) * cs}" width="{cs - 3}" height="{cs - 3}" rx="2" fill="{col}">{reveal(b, T, .15)}</rect>')
+                o.append(f'<rect x="{cx + c * cs}" y="{base - (r + 1) * cs}" width="{cs - 3}" height="{cs - 3}" rx="2" fill="{col}">{reveal(b, T, .45, 4)}</rect>')
         o.append(f'<text x="{cx + 24}" y="{base - n * cs - 12}" text-anchor="middle" font-family="{MONO}" font-size="20" font-weight="700" fill="{TEXT}">{v:,}{reveal(.3 + i * .18 + n * .05, T)}</text>'
                  f'<text x="{cx + 24}" y="{base + 32}" text-anchor="middle" font-family="{MONO}" font-size="14" fill="{MUTED}">{lab}</text>')
     o.append(f'<text x="{W / 2}" y="{H - 16}" text-anchor="middle" font-family="{MONO}" font-size="11" fill="{MUTED}">log scale</text>')
@@ -375,7 +387,7 @@ def languages():
         r, c = divmod(idx, 10)
         k = cells[idx]
         fill = cols[k] if k is not None else EMPTY
-        o.append(f'<rect x="{x0 + c * cs}" y="{y0 + r * cs}" width="{cs - 4}" height="{cs - 4}" rx="2" fill="{fill}">{reveal(.2 + idx * .018, T, .12)}</rect>')
+        o.append(f'<rect x="{x0 + c * cs}" y="{y0 + r * cs}" width="{cs - 4}" height="{cs - 4}" rx="2" fill="{fill}">{reveal(.2 + idx * .018, T, .45, 4)}</rect>')
     for k, ((name, _), p) in enumerate(zip(top, pct)):
         y = 90 + k * 34
         short = name if len(name) <= 13 else name[:11] + "."
@@ -409,7 +421,7 @@ def contributions():
         x, y = x0 + wk * cs, y0 + wd * cs
         lv = level(c, MX)
         b = .2 + (wk + wd) * .035
-        o.append(f'<rect x="{x}" y="{y}" width="{cs - 3}" height="{cs - 3}" rx="2" fill="{LV[lv]}">{reveal(b, T, .2)}<title>{d}: {c}</title></rect>')
+        o.append(f'<rect x="{x}" y="{y}" width="{cs - 3}" height="{cs - 3}" rx="2" fill="{LV[lv]}">{reveal(b, T, .5, 3)}<title>{d}: {c}</title></rect>')
         if d in lr:
             o.append(f'<rect x="{x - 1.5}" y="{y - 1.5}" width="{cs}" height="{cs}" rx="3" fill="none" stroke="{G4}" stroke-width="1.5"/>')
     # today pulse
@@ -506,7 +518,7 @@ def project(p):
     for r in range(3):
         for c in range(3):
             on = h01(p["name"], r, min(c, 2 - c)) > .35
-            o.append(f'<rect x="{W - 58 + c * 10}" y="{24 + r * 10}" width="8" height="8" rx="1" fill="{G4 if on else G1}">{reveal(.2 + (r * 3 + c) * .07, T, .1)}</rect>')
+            o.append(f'<rect x="{W - 58 + c * 10}" y="{24 + r * 10}" width="8" height="8" rx="1" fill="{G4 if on else G1}">{reveal(.2 + (r * 3 + c) * .07, T, .35, 3)}</rect>')
     for k, line in enumerate(wrap(p["desc"] or "No description yet", 52)):
         o.append(f'<text x="28" y="{98 + k * 20}" font-family="{MONO}" font-size="13.5" fill="{TEXT}">{esc(line)}</text>')
     if p["lang"]:
@@ -552,11 +564,11 @@ def push():
              ("Writing objects:", MUTED, 1.1)]
     o = []
     for k, (t, col, b) in enumerate(lines):
-        o.append(f'<text x="32" y="{44 + k * 26}" font-family="{MONO}" font-size="15" fill="{col}">{t}{reveal(b, T, .1)}</text>')
+        o.append(f'<text x="32" y="{44 + k * 26}" font-family="{MONO}" font-size="15" fill="{col}">{t}{reveal(b, T, .4)}</text>')
     bx, by = 190, 44 + 3 * 26 - 12
     for k in range(48):
-        o.append(f'<rect x="{bx + k * 14}" y="{by}" width="11" height="13" rx="2" fill="{LV[min(4, 1 + k // 12)]}">{reveal(1.2 + k * .04, T, .05)}</rect>')
-    o.append(f'<text x="{W - 32}" y="{by + 12}" text-anchor="end" font-family="{MONO}" font-size="14" fill="{TEXT}">100%{reveal(3.2, T, .1)}</text>')
+        o.append(f'<rect x="{bx + k * 14}" y="{by}" width="11" height="13" rx="2" fill="{LV[min(4, 1 + k // 12)]}">{reveal(1.2 + k * .04, T, .3, 0)}</rect>')
+    o.append(f'<text x="{W - 32}" y="{by + 12}" text-anchor="end" font-family="{MONO}" font-size="14" fill="{TEXT}">100%{reveal(3.2, T, .4)}</text>')
     o.append(f'<text x="32" y="{44 + 4 * 26 + 8}" font-family="{MONO}" font-size="19" font-weight="700" fill="{G4}">Everything up-to-date{reveal(3.4, T)}</text>'
              f'<text x="{W - 32}" y="{44 + 4 * 26 + 8}" text-anchor="end" font-family="{MONO}" font-size="12" fill="{MUTED}">github.com/{LOGIN.lower()}{reveal(3.4, T)}</text>'
              f'<text x="32" y="{H - 22}" font-family="{MONO}" font-size="11" fill="{MUTED}">built {NOW:%d %b %Y · %H:%M} IST by GitHub Actions · self-hosted, no trackers · Tirunelveli</text>')
