@@ -1,5 +1,5 @@
 <p align="center">
-<a href="https://www.gitskins.com/github-profile-readme-generator?utm_source=github_readme&amp;utm_medium=readme&amp;utm_campaign=header_image&amp;utm_content=hackerdlj"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-header?username=hackerdlj&title=Developer&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F205523419%3Fu%3Dd994fa618cb89b290236f8dfb5070fa4f9a545cb%26v%3D4&mode=light&v=2026-11-11" /><img src="https://www.gitskins.com/api/section/grid-header?username=hackerdlj&title=Developer&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F205523419%3Fu%3Dd994fa618cb89b290236f8dfb5070fa4f9a545cb%26v%3D4&mode=dark&v=2026-11-11" width="100%" alt="LUKE JEBASUNDAR D, @hackerdlj" /></picture></a>
+<a href="https://github.com/HackerDLJ"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-header?username=hackerdlj&title=Developer&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F205523419%3Fu%3Dd994fa618cb89b290236f8dfb5070fa4f9a545cb%26v%3D4&mode=light&v=2026-11-11" /><img src="https://www.gitskins.com/api/section/grid-header?username=hackerdlj&title=Developer&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F205523419%3Fu%3Dd994fa618cb89b290236f8dfb5070fa4f9a545cb%26v%3D4&mode=dark&v=2026-11-11" width="100%" alt="LUKE JEBASUNDAR D, @hackerdlj" /></picture></a>
 </p>
 
 <p align="center">
@@ -39,5 +39,3 @@
 <p align="center">
 <picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-footer?username=hackerdlj&mode=light&v=2026-11-11" /><img src="https://www.gitskins.com/api/section/grid-footer?username=hackerdlj&mode=dark&v=2026-11-11" width="100%" alt="git push origin main: Everything up-to-date" /></picture>
 </p>
-
-<p align="center"><sub>Made with <a href="https://www.gitskins.com/github-profile-readme-generator?utm_source=github_readme&amp;utm_medium=readme&amp;utm_campaign=footer&amp;utm_content=hackerdlj">GitSkins</a></sub></p>
