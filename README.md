@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+<a href="https://github.com/HackerDLJ"><img src="keys/github.svg" width="14.3%" alt="GitHub" /></a><a href="https://x.com/lukejebasundar"><img src="keys/x.svg" width="10.4%" alt="X" /></a><a href="https://www.linkedin.com/in/lukejebasundar"><img src="keys/linkedin.svg" width="10.4%" alt="LinkedIn" /></a><a href="https://www.instagram.com/lukejebasundar"><img src="keys/instagram.svg" width="10.4%" alt="Instagram" /></a><a href="https://www.youtube.com/@dljcodes"><img src="keys/youtube.svg" width="10.4%" alt="YouTube" /></a><a href="mailto:dljmusicproductions@gmail.com"><img src="keys/email.svg" width="14.3%" alt="Email" /></a>
+</p>
+
+<p align="center">
 <picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-about?username=hackerdlj&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-about?username=hackerdlj&mode=dark&v=2026-12-22b" width="100%" alt="About LUKE JEBASUNDAR D" /></picture>
 </p>
 
@@ -27,13 +31,6 @@
 <p align="center">
 <a href="https://github.com/HackerDLJ/LULER"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-card?username=hackerdlj&i=2&r=LULER&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-card?username=hackerdlj&i=2&r=LULER&mode=dark&v=2026-12-22b" width="49%" alt="LULER: LULER · Lunar Landing Site Navigator: 3D lunar landing-site planner on NASA data (Team JATABELS, NASA Space Apps 2026)" /></picture></a>
 <a href="https://github.com/HackerDLJ/Lonely-christmas"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-card?username=hackerdlj&i=3&r=Lonely-christmas&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-card?username=hackerdlj&i=3&r=Lonely-christmas&mode=dark&v=2026-12-22b" width="49%" alt="Lonely-christmas: Lonely Christmas by DLJ - live Python pixel-art scene in the browser" /></picture></a>
-</p>
-
-<p align="center">
-<a href="https://github.com/hackerdlj"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=GitHub&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=GitHub&mode=dark&v=2026-12-22b" width="23%" alt="GitHub" /></picture></a>
-<a href="https://x.com/lukejebasundar"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=X&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=X&mode=dark&v=2026-12-22b" width="23%" alt="X" /></picture></a>
-<a href="https://instagram.com/lukejebasundar"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=Instagram&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=Instagram&mode=dark&v=2026-12-22b" width="23%" alt="Instagram" /></picture></a>
-<a href="https://youtube.com/@dljcodes"><picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=YouTube&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-link?username=hackerdlj&title=YouTube&mode=dark&v=2026-12-22b" width="23%" alt="YouTube" /></picture></a>
 </p>
 
 <p align="center">
