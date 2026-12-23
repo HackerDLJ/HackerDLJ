@@ -37,13 +37,9 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/marketplace/actions/verified-activity"><img src="https://raw.githubusercontent.com/HackerDLJ/verified-activity/main/dist/verified-activity.svg" alt="Verified Activity badge" /></a>
+<a href="https://verified-activity-app.vercel.app/report/HackerDLJ"><img src="https://verified-activity-app.vercel.app/badge/HackerDLJ.svg" alt="Verified Activity badge" /></a>
 </p>
 
 <p align="center">
 <picture><source media="(prefers-color-scheme: light)" srcset="https://www.gitskins.com/api/section/grid-footer?username=hackerdlj&mode=light&v=2026-12-22b" /><img src="https://www.gitskins.com/api/section/grid-footer?username=hackerdlj&mode=dark&v=2026-12-22b" width="100%" alt="git push origin main: Everything up-to-date" /></picture>
 </p>
-
-<!-- verified-activity:start -->
-[![Verified Activity](https://verified-activity-app.vercel.app/badge/HackerDLJ.svg)](https://verified-activity-app.vercel.app/report/HackerDLJ)
-<!-- verified-activity:end -->
