@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/HackerDLJ"><img src="keys/github.svg" width="14.3%" alt="GitHub" /></a><a href="https://x.com/lukejebasundar"><img src="keys/x.svg" width="10.4%" alt="X" /></a><a href="https://www.linkedin.com/in/lukejebasundar"><img src="keys/linkedin.svg" width="10.4%" alt="LinkedIn" /></a><a href="https://www.instagram.com/lukejebasundar"><img src="keys/instagram.svg" width="10.4%" alt="Instagram" /></a><a href="https://www.youtube.com/@dljcodes"><img src="keys/youtube.svg" width="10.4%" alt="YouTube" /></a><a href="mailto:dljmusicproductions@gmail.com"><img src="keys/email.svg" width="14.3%" alt="Email" /></a>
+<a href="https://github.com/HackerDLJ"><img src="keys/github.svg" width="14.304%" alt="GitHub" /></a><a href="https://x.com/lukejebasundar"><img src="keys/x.svg" width="10.4025%" alt="X" /></a><a href="https://www.linkedin.com/in/lukejebasundar"><img src="keys/linkedin.svg" width="10.4025%" alt="LinkedIn" /></a><a href="https://www.instagram.com/lukejebasundar"><img src="keys/instagram.svg" width="10.4025%" alt="Instagram" /></a><a href="https://www.youtube.com/@dljcodes"><img src="keys/youtube.svg" width="10.4025%" alt="YouTube" /></a><a href="mailto:dljmusicproductions@gmail.com"><img src="keys/email.svg" width="14.304%" alt="Email" /></a>
 </p>
 
 <p align="center">
