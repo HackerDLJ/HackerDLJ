@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-<a href="https://verified-activity-app.vercel.app/report/HackerDLJ"><picture><source media="(prefers-color-scheme: light)" srcset="https://verified-activity-app.vercel.app/skin/badge.svg" /><img src="https://verified-activity-app.vercel.app/badge/HackerDLJ.svg" alt="Verified Activity badge" /></picture></a>
+<a href="https://verified-activity-app.vercel.app/report/HackerDLJ"><picture><source media="(prefers-color-scheme: light)" srcset="https://verified-activity-app.vercel.app/light/HackerDLJ.svg" /><img src="https://verified-activity-app.vercel.app/badge/HackerDLJ.svg" alt="Verified Activity badge" /></picture></a>
 </p>
 
 <p align="center">
